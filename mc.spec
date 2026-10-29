@@ -18,7 +18,7 @@ Summary(uk.UTF-8):	Диспетчер файлів Midnight Commander
 Summary(zh_CN.UTF-8):	一个方便实用的文件管理器和虚拟Shell
 Name:		mc
 Version:	4.8.33
-Release:	1
+Release:	2
 Epoch:		1
 License:	GPL v3+
 Group:		Applications/Shells
@@ -34,20 +34,21 @@ Patch3:		%{name}-noperl-vfs.patch
 Patch4:		%{name}-pld-developerfriendly.patch
 Patch5:		ebook-ext.patch
 Patch6:		typescript-ext.patch
+Patch7:		%{name}-cpio-symlink-size.patch
+Patch8:		%{name}-parse-ls-eol-underflow.patch
+Patch9:		%{name}-ext-cd-overflow.patch
 URL:		http://www.midnight-commander.org/
 BuildRequires:	autoconf >= 2.64
 BuildRequires:	automake >= 1:1.14
-%{?with_ext2undel:BuildRequires:	e2fsprogs-devel}
+BuildRequires:	e2fsprogs-devel >= 1.42.4
 BuildRequires:	file
 BuildRequires:	gettext-tools >= 0.21
-BuildRequires:	glib2-devel >= 1:2.30.0
+BuildRequires:	glib2-devel >= 1:2.32.0
 %ifnarch s390 s390x
 BuildRequires:	gpm-devel
 %endif
 BuildRequires:	libssh2-devel >= 1.2.8
 BuildRequires:	libtool >= 2:2
-BuildRequires:	pam-devel
-BuildRequires:	pcre-devel
 BuildRequires:	pkgconfig
 BuildRequires:	rpm-pythonprov
 BuildRequires:	rpmbuild(macros) >= 1.268
@@ -57,9 +58,8 @@ BuildRequires:	tar >= 1:1.22
 %{?with_x:BuildRequires:	xorg-lib-libX11-devel}
 BuildRequires:	xz
 Requires:	file
-Requires:	glib2 >= 1:2.30.0
+Requires:	glib2 >= 1:2.32.0
 Requires:	libssh2 >= 1.2.8
-Requires:	pam >= 0.77.3
 Requires:	sed
 Requires:	setup >= 2.4.6-2
 Suggests:	bzip2
@@ -168,6 +168,9 @@ tar, zip ve RPM dosyalarının içeriklerini gösterebilmesidir.
 %patch -P4 -p1
 %patch -P5 -p1
 %patch -P6 -p1
+%patch -P7 -p1
+%patch -P8 -p1
+%patch -P9 -p1
 
 %{__rm} po/stamp-po
 
@@ -187,7 +190,6 @@ export X11_WWW="xdg-open"
 	%{?with_ext2undel:--enable-vfs-undelfs} \
 	--with%{!?with_x:out}-x \
 	--with-gpm-mouse \
-	--with-pcre \
 	--with-screen=slang \
 	--disable-silent-rules
 
