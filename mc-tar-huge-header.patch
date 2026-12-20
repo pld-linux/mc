@@ -1,0 +1,49 @@
+Extended and long name/link headers allocate by the size field of the archive: a crafted size
+makes g_malloc() abort mc.
+https://github.com/MidnightCommander/mc/commit/d3fdee66257909dddfe6fa696ad0567a02cb4993
+
+diff --git a/src/vfs/tar/tar-xheader.c b/src/vfs/tar/tar-xheader.c
+index 3c8f3fc..de6c6a4 100644
+--- a/src/vfs/tar/tar-xheader.c
++++ b/src/vfs/tar/tar-xheader.c
+@@ -915,7 +915,9 @@ tar_xheader_read (tar_super_t *archive, struct xheader *xhdr, union block *p, of
+         return FALSE;
+     size = size_plus_1 - 1;
+     xhdr->size = size;
+-    xhdr->buffer = g_malloc (size_plus_1);
++    xhdr->buffer = g_try_malloc (size_plus_1);
++    if (xhdr->buffer == NULL)
++        return FALSE;
+     xhdr->buffer[size] = '\0';
+ 
+     do
+diff --git a/src/vfs/tar/tar.c b/src/vfs/tar/tar.c
+index ed5fb02..184526a 100644
+--- a/src/vfs/tar/tar.c
++++ b/src/vfs/tar/tar.c
+@@ -656,7 +656,13 @@ tar_read_header (struct vfs_class *me, struct vfs_s_super *archive)
+ 
+             size -= size % BLOCKSIZE;
+ 
+-            header_copy = g_malloc (size + 1);
++            header_copy = g_try_malloc (size + 1);
++            if (header_copy == NULL)
++            {
++                message (D_ERROR, MSG_ERROR, _ ("Inconsistent tar archive"));
++                status = HEADER_FAILURE;
++                goto ret;
++            }
+ 
+             if (header->header.typeflag == GNUTYPE_LONGNAME)
+             {
+@@ -717,8 +723,8 @@ tar_read_header (struct vfs_class *me, struct vfs_s_super *archive)
+                 arch->type = TAR_POSIX;
+ 
+             memset (&xhdr, 0, sizeof (xhdr));
+-            tar_xheader_read (arch, &xhdr, header, OFF_FROM_HEADER (header->header.size));
+-            ok = tar_xheader_decode_global (&xhdr);
++            ok = tar_xheader_read (arch, &xhdr, header, OFF_FROM_HEADER (header->header.size))
++                && tar_xheader_decode_global (&xhdr);
+             tar_xheader_destroy (&xhdr);
+ 
+             if (!ok)

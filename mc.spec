@@ -18,7 +18,7 @@ Summary(uk.UTF-8):	Диспетчер файлів Midnight Commander
 Summary(zh_CN.UTF-8):	一个方便实用的文件管理器和虚拟Shell
 Name:		mc
 Version:	4.8.33
-Release:	2
+Release:	3
 Epoch:		1
 License:	GPL v3+
 Group:		Applications/Shells
@@ -37,7 +37,10 @@ Patch6:		typescript-ext.patch
 Patch7:		%{name}-cpio-symlink-size.patch
 Patch8:		%{name}-parse-ls-eol-underflow.patch
 Patch9:		%{name}-ext-cd-overflow.patch
-URL:		http://www.midnight-commander.org/
+Patch10:	%{name}-tar-sparse-map.patch
+Patch11:	%{name}-tar-huge-header.patch
+Patch12:	%{name}-tar-read-past-end.patch
+URL:		https://www.midnight-commander.org/
 BuildRequires:	autoconf >= 2.64
 BuildRequires:	automake >= 1:1.14
 BuildRequires:	e2fsprogs-devel >= 1.42.4
@@ -171,6 +174,9 @@ tar, zip ve RPM dosyalarının içeriklerini gösterebilmesidir.
 %patch -P7 -p1
 %patch -P8 -p1
 %patch -P9 -p1
+%patch -P10 -p1
+%patch -P11 -p1
+%patch -P12 -p1
 
 %{__rm} po/stamp-po
 
@@ -204,8 +210,8 @@ install -d $RPM_BUILD_ROOT{%{_sbindir},%{_pixmapsdir},%{_desktopdir}} \
 %{__make} install \
 	DESTDIR=$RPM_BUILD_ROOT
 
-install %{SOURCE7} $RPM_BUILD_ROOT%{_desktopdir}
-install %{SOURCE8} $RPM_BUILD_ROOT%{_pixmapsdir}
+cp -p %{SOURCE7} $RPM_BUILD_ROOT%{_desktopdir}
+cp -p %{SOURCE8} $RPM_BUILD_ROOT%{_pixmapsdir}
 
 for a in es pl ; do
 	for b in man1 man8 ; do
@@ -216,7 +222,7 @@ for a in es pl ; do
 	done
 done
 
-install contrib/{mc.sh,mc.csh} $RPM_BUILD_ROOT/etc/shrc.d
+cp -p contrib/{mc.sh,mc.csh} $RPM_BUILD_ROOT/etc/shrc.d
 
 %{__rm} $RPM_BUILD_ROOT%{_mandir}/*/man8/mcserv.8
 

@@ -1,0 +1,85 @@
+tarfs builds the pax 0.x sparse map from archive keywords: GNU.sparse.offset wrote to index -1
+of an empty (or NULL) map, and GNU.sparse.numblocks preallocated by an untrusted count (abort).
+https://github.com/MidnightCommander/mc/commit/8a0017ef55c969008b3b35236f147d84c18e364e
+https://github.com/MidnightCommander/mc/commit/adb86b3c31c225c28030076eb3e9849795cb8cfe
+
+diff --git a/src/vfs/tar/tar-sparse.c b/src/vfs/tar/tar-sparse.c
+index 0598c02..7406cab 100644
+--- a/src/vfs/tar/tar-sparse.c
++++ b/src/vfs/tar/tar-sparse.c
+@@ -561,11 +561,8 @@ pax_decode_header (tar_super_t *archive, struct tar_sparse_file *file)
+             return FALSE;
+         }
+ 
+-        if (file->stat_info->sparse_map == NULL)
+-            file->stat_info->sparse_map =
+-                g_array_sized_new (FALSE, FALSE, sizeof (struct sp_array), u);
+-        else
+-            g_array_set_size (file->stat_info->sparse_map, u);
++        if (file->stat_info->sparse_map != NULL)
++            g_array_set_size (file->stat_info->sparse_map, 0);
+ 
+         sparse_map_len = u;
+ 
+diff --git a/src/vfs/tar/tar-xheader.c b/src/vfs/tar/tar-xheader.c
+index 793b8d8..3c8f3fc 100644
+--- a/src/vfs/tar/tar-xheader.c
++++ b/src/vfs/tar/tar-xheader.c
+@@ -740,9 +740,9 @@ sparse_numblocks_decoder (struct tar_stat_info *st, const char *keyword, const c
+         return FALSE;
+ 
+     if (st->sparse_map == NULL)
+-        st->sparse_map = g_array_sized_new (FALSE, FALSE, sizeof (struct sp_array), u);
++        st->sparse_map = g_array_new (FALSE, FALSE, sizeof (struct sp_array));
+     else
+-        g_array_set_size (st->sparse_map, u);
++        g_array_set_size (st->sparse_map, 0);
+ 
+     return TRUE;
+ }
+@@ -753,15 +753,20 @@ static gboolean
+ sparse_offset_decoder (struct tar_stat_info *st, const char *keyword, const char *arg, size_t size)
+ {
+     uintmax_t u;
+-    struct sp_array *s;
++    struct sp_array s;
+ 
+     (void) size;
+ 
++    // the offset starts a chunk, which needs GNU.sparse.numblocks before it
++    if (st->sparse_map == NULL)
++        return FALSE;
++
+     if (!decode_num (&u, arg, TYPE_MAXIMUM (off_t), keyword))
+         return FALSE;
+ 
+-    s = &g_array_index (st->sparse_map, struct sp_array, st->sparse_map->len - 1);
+-    s->offset = u;
++    s.offset = u;
++    s.numbytes = 0;
++    g_array_append_val (st->sparse_map, s);
+     return TRUE;
+ }
+ 
+@@ -772,16 +777,17 @@ sparse_numbytes_decoder (struct tar_stat_info *st, const char *keyword, const ch
+                          size_t size)
+ {
+     uintmax_t u;
+-    struct sp_array s;
+ 
+     (void) size;
+ 
++    // the size ends the chunk started by GNU.sparse.offset
++    if (st->sparse_map == NULL || st->sparse_map->len == 0)
++        return FALSE;
++
+     if (!decode_num (&u, arg, SIZE_MAX, keyword))
+         return FALSE;
+ 
+-    s.offset = 0;
+-    s.numbytes = u;
+-    g_array_append_val (st->sparse_map, s);
++    g_array_index (st->sparse_map, struct sp_array, st->sparse_map->len - 1).numbytes = u;
+     return TRUE;
+ }
+ 
